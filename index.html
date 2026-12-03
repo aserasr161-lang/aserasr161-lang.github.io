@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Gessi Spin</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root { --bg:#0d0610; --pink:#ff2e88; --pink2:#7a0f45; --gold:#ffd36b; --text:#fff3f8; --muted:#c9a3b6; }
+  * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent; }
+  body { background:radial-gradient(circle at 50% 30%,#3a0b26 0,var(--bg) 70%); color:var(--text);
+         font:16px/1.4 -apple-system,system-ui,sans-serif; min-height:100vh; display:flex; flex-direction:column;
+         align-items:center; justify-content:center; gap:22px; padding:24px 16px; text-align:center; overflow:hidden; }
+  h1 { font-size:26px; letter-spacing:.5px; }
+  h1 b { color:var(--pink); }
+  .sub { color:var(--muted); font-size:15px; margin-top:4px; }
+  .wrap { position:relative; width:min(82vw,340px); aspect-ratio:1; }
+  .pointer { position:absolute; top:-14px; left:50%; transform:translateX(-50%); width:0; height:0; z-index:2;
+             border:16px solid transparent; border-top:28px solid var(--gold); filter:drop-shadow(0 2px 4px #000a); }
+  .wheel { width:100%; height:100%; border-radius:50%; border:6px solid var(--gold);
+           box-shadow:0 0 40px #ff2e8866, inset 0 0 30px #0008;
+           background:conic-gradient(var(--pink) 0 45deg,var(--pink2) 0 90deg,var(--pink) 0 135deg,var(--pink2) 0 180deg,
+                                     var(--pink) 0 225deg,var(--pink2) 0 270deg,var(--pink) 0 315deg,var(--pink2) 0 360deg);
+           transition:transform 4.5s cubic-bezier(.12,.8,.12,1); position:relative; }
+  .seg { position:absolute; inset:0; display:flex; justify-content:center; padding-top:9%; font-size:clamp(24px,8vw,34px); }
+  .hub { position:absolute; inset:38%; border-radius:50%; background:var(--bg); border:4px solid var(--gold);
+         display:flex; align-items:center; justify-content:center; font-weight:700; font-size:clamp(13px,4vw,16px); z-index:1; }
+  button { border:0; border-radius:999px; padding:16px 34px; font:700 18px system-ui,sans-serif; color:#fff;
+           background:linear-gradient(90deg,var(--pink),#ff6a3d); box-shadow:0 6px 24px #ff2e8866; cursor:pointer; }
+  button:disabled { opacity:.5; }
+  .overlay { position:fixed; inset:0; background:#0d0610f2; display:flex; flex-direction:column; align-items:center;
+             justify-content:center; gap:18px; padding:24px; z-index:5; }
+  .overlay[hidden] { display:none; }
+  .big { font-size:54px; }
+</style>
+</head>
+<body>
+  <div>
+    <h1>Gessi <b>🎰</b> Spin</h1>
+    <p class="sub">every spin drops a random 18+ pic or video of me 😈</p>
+  </div>
+
+  <div class="wrap">
+    <div class="pointer"></div>
+    <div class="wheel" id="wheel"></div>
+    <div class="hub">Gessi</div>
+  </div>
+
+  <button id="spin">🎰 Spin — 100⭐</button>
+
+  <div class="overlay" id="age">
+    <div class="big">🔞</div>
+    <p>18+ only.<br>Confirm you are 18 or older.</p>
+    <button id="ageOk">I'm 18+</button>
+  </div>
+
+  <div class="overlay" id="done" hidden>
+    <div class="big">🔥</div>
+    <p>your prize just landed in our chat, babe 💌</p>
+    <button id="toChat">Open chat</button>
+    <p class="sub" id="again" style="text-decoration:underline;cursor:pointer">spin again</p>
+  </div>
+
+<script>
+  const tg = window.Telegram && Telegram.WebApp;
+  if (tg) { tg.ready(); tg.expand(); tg.setHeaderColor && tg.setHeaderColor('#0d0610'); }
+  const inv = new URLSearchParams(location.search).get('inv');
+  const $ = id => document.getElementById(id);
+
+  // wheel labels, one per 45° slice
+  ['🔥','💋','😈','🍑','🫦','🎥','💦','👀'].forEach((e, i) => {
+    const s = document.createElement('div');
+    s.className = 'seg'; s.textContent = e;
+    s.style.transform = `rotate(${i * 45 + 22.5}deg)`;
+    $('wheel').appendChild(s);
+  });
+
+  try { if (localStorage.getItem('adult') === '1') $('age').hidden = true; } catch (e) {}
+  $('ageOk').onclick = () => { $('age').hidden = true; try { localStorage.setItem('adult', '1'); } catch (e) {} };
+
+  let turn = 0;
+  function spinWheel() {
+    turn += 360 * 6 + Math.floor(Math.random() * 360); // ponytail: purely visual, the bot picks the prize
+    $('wheel').style.transform = `rotate(${turn}deg)`;
+    tg && tg.HapticFeedback && tg.HapticFeedback.impactOccurred('heavy');
+    setTimeout(() => {
+      tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred('success');
+      $('done').hidden = false;
+      $('spin').disabled = false;
+    }, 4700);
+  }
+
+  $('spin').onclick = () => {
+    if (!tg || !inv) { alert('Open this from the Telegram bot 🎰'); return; }
+    $('spin').disabled = true;
+    tg.openInvoice(inv, status => status === 'paid' ? spinWheel() : ($('spin').disabled = false));
+  };
+  $('toChat').onclick = () => tg ? tg.close() : null;
+  $('again').onclick = () => { $('done').hidden = true; };
+</script>
+</body>
+</html>
